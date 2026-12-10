@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#1d1025" />
+    <title>Super Stat Tracker-Pro</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --background: #19131f;
+        --foreground: #faf7fc;
+        --card: #25172d;
+        --wall: #17101e;
+        --primary: #b74220;
+        --primary-soft: #c84d2a;
+        --secondary: #402744;
+        --secondary-foreground: #faf7fc;
+        --muted: #3a2b40;
+        --muted-foreground: #b9aabd;
+        --border: #6a3a6f;
+        --danger: #ff7b70;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+
+      body {
+        overflow: hidden;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: "Segoe UI", Arial, sans-serif;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      .app {
+        display: grid;
+        grid-template-rows: 64px minmax(0, 1fr);
+        height: 100dvh;
+      }
+
+      .site-header {
+        display: flex;
+        align-items: stretch;
+        border-bottom: 2px solid var(--primary);
+        background: var(--background);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 0 24px;
+        color: var(--foreground);
+        text-decoration: none;
+      }
+
+      .brand-mark {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 auto;
+      }
+
+      .brand-name {
+        font-size: 20px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .brand-name span {
+        color: var(--primary-soft);
+      }
+
+      .top-nav {
+        display: flex;
+        align-items: stretch;
+        margin-left: auto;
+      }
+
+      .top-nav button {
+        min-width: 92px;
+        border: 0;
+        background: var(--primary);
+        color: white;
+        padding: 0 20px;
+        font-weight: 700;
+      }
+
+      main {
+        min-height: 0;
+        width: 100%;
+        max-width: 1152px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      .chat-shell {
+        display: flex;
+        min-height: 0;
+        height: 100%;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .chat-tabs {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+      }
+
+      .tab {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+        min-height: 44px;
+        border: 2px solid var(--border);
+        border-radius: 7px;
+        background: var(--card);
+        color: var(--foreground);
+        padding: 8px 16px;
+        font-weight: 600;
+      }
+
+      .tab.active {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: white;
+      }
+
+      .icon {
+        width: 20px;
+        height: 20px;
+        flex: 0 0 auto;
+      }
+
+      .board {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        flex-direction: column;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        border-radius: 9px;
+        background: var(--card);
+        box-shadow: 0 0 24px -10px var(--border);
+      }
+
+      .board-header {
+        min-height: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid rgba(106, 58, 111, 0.55);
+        padding: 10px 20px;
+      }
+
+      .board-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        margin: 0;
+        font-size: 21px;
+      }
+
+      .board-title .icon {
+        color: var(--primary-soft);
+      }
+
+      .name-control {
+        border: 0;
+        background: transparent;
+        color: var(--muted-foreground);
+        padding: 4px;
+        font-size: 14px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+
+      .name-control strong {
+        color: var(--foreground);
+      }
+
+      .subheader {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+        color: var(--muted-foreground);
+        font-size: 14px;
+      }
+
+      .subheader code {
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        background: var(--background);
+        color: var(--foreground);
+        padding: 3px 7px;
+        font-family: Consolas, monospace;
+        font-size: 14px;
+        letter-spacing: 1px;
+      }
+
+      .messages {
+        display: flex;
+        min-height: 0;
+        flex: 1;
+        flex-direction: column;
+        gap: 20px;
+        overflow-y: auto;
+        background: var(--wall);
+        padding: 20px 24px;
+        scrollbar-width: thin;
+      }
+
+      .empty {
+        margin: auto;
+        color: var(--muted-foreground);
+        font-size: 18px;
+        text-align: center;
+      }
+
+      .message {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .message-meta {
+        color: var(--foreground);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .message-meta time {
+        margin-left: 8px;
+        color: var(--muted-foreground);
+        font-size: 12px;
+        font-weight: 400;
+      }
+
+      .message-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .avatar {
+        display: flex;
+        width: 48px;
+        height: 48px;
+        flex: 0 0 auto;
+        align-items: flex-end;
+        justify-content: center;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        border-radius: 50%;
+      }
+
+      .avatar svg {
+        width: 100%;
+        height: 100%;
+        fill: rgba(244, 238, 247, 0.86);
+      }
+
+      .bubble {
+        max-width: min(46rem, 85%);
+        min-width: 0;
+        border: 1px solid rgba(106, 58, 111, 0.7);
+        border-radius: 18px 18px 18px 4px;
+        background: var(--secondary);
+        color: var(--secondary-foreground);
+        padding: 12px 20px;
+        font-size: 18px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+      }
+
+      .bubble.mine {
+        border-color: var(--primary-soft);
+      }
+
+      .composer {
+        border-top: 1px solid rgba(106, 58, 111, 0.55);
+        padding: 12px 16px;
+      }
+
+      .composer-form,
+      .private-form,
+      .join-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+      }
+
+      input {
+        width: 100%;
+        height: 48px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        outline: none;
+        background: #19131f;
+        color: var(--foreground);
+        padding: 0 14px;
+      }
+
+      input:focus {
+        border-color: var(--primary-soft);
+        box-shadow: 0 0 0 2px rgba(200, 77, 42, 0.18);
+      }
+
+      .action {
+        min-height: 48px;
+        border: 2px solid var(--primary);
+        border-radius: 7px;
+        background: transparent;
+        color: var(--foreground);
+        padding: 0 18px;
+        font-weight: 700;
+      }
+
+      .action:hover:not(:disabled),
+      .action.secondary:hover {
+        background: var(--primary);
+        color: white;
+      }
+
+      .action:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+      }
+
+      .action.secondary {
+        border-color: var(--border);
+      }
+
+      .error {
+        margin: 8px 0 0;
+        color: var(--danger);
+        font-size: 14px;
+      }
+
+      .private-layout {
+        display: grid;
+        min-height: 0;
+        flex: 1;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      .private-list {
+        min-height: 0;
+        overflow-y: auto;
+        border: 2px solid var(--border);
+        border-radius: 9px;
+        background: var(--card);
+        padding: 16px;
+        box-shadow: 0 0 24px -10px var(--border);
+      }
+
+      .private-list h2,
+      .private-list h3 {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .room-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin: 8px 0 20px;
+        padding: 0;
+        list-style: none;
+      }
+
+      .room-button {
+        width: 100%;
+        min-height: 44px;
+        border: 2px solid var(--border);
+        border-radius: 7px;
+        background: var(--background);
+        color: var(--foreground);
+        padding: 8px 12px;
+        text-align: left;
+      }
+
+      .room-button.active {
+        border-color: var(--primary);
+        background: var(--primary);
+        color: white;
+      }
+
+      .private-form,
+      .join-form {
+        grid-template-columns: 1fr;
+        margin: 8px 0 18px;
+      }
+
+      .none {
+        color: var(--muted-foreground);
+      }
+
+      .pick-room {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid var(--border);
+        border-radius: 9px;
+        background: var(--card);
+        box-shadow: 0 0 24px -10px var(--border);
+        padding: 32px;
+        text-align: center;
+      }
+
+      .pick-room .icon {
+        width: 40px;
+        height: 40px;
+        color: var(--primary-soft);
+      }
+
+      .pick-room h1 {
+        margin: 12px 0 6px;
+        font-size: 24px;
+      }
+
+      .pick-room p {
+        max-width: 440px;
+        margin: 0;
+        color: var(--muted-foreground);
+        font-size: 18px;
+      }
+
+      .back-button {
+        display: none;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      @media (max-width: 720px) {
+        .app {
+          grid-template-rows: 56px minmax(0, 1fr);
+        }
+
+        .brand {
+          gap: 8px;
+          padding: 0 12px;
+        }
+
+        .brand-mark {
+          width: 32px;
+          height: 32px;
+        }
+
+        .brand-name {
+          font-size: 16px;
+        }
+
+        .top-nav button {
+          min-width: 68px;
+          padding: 0 12px;
+        }
+
+        main {
+          padding: 12px;
+        }
+
+        .chat-tabs {
+          gap: 6px;
+        }
+
+        .tab {
+          padding: 7px 11px;
+          font-size: 14px;
+        }
+
+        .board-header {
+          padding: 9px 12px;
+        }
+
+        .board-title {
+          font-size: 18px;
+        }
+
+        .name-control {
+          max-width: 180px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .messages {
+          padding: 16px 12px;
+        }
+
+        .bubble {
+          max-width: 82%;
+          padding: 10px 14px;
+          font-size: 16px;
+        }
+
+        .avatar {
+          width: 40px;
+          height: 40px;
+        }
+
+        .private-layout {
+          grid-template-columns: 1fr;
+        }
+
+        .private-layout.room-open .private-list {
+          display: none;
+        }
+
+        .pick-room {
+          display: none;
+        }
+
+        .back-button {
+          display: block;
+          border: 0;
+          background: transparent;
+          color: var(--muted-foreground);
+          padding: 4px 0;
+          text-align: left;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="site-header">
+        <a class="brand" href="#" aria-label="Super Stat Tracker-Pro home">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="6" fill="#25172d"></rect>
+            <rect x="6" y="15" width="5" height="11" fill="#c84d2a"></rect>
+            <rect x="13.5" y="8" width="5" height="18" fill="#c84d2a"></rect>
+            <rect x="21" y="12" width="5" height="14" fill="#c84d2a"></rect>
+          </svg>
+          <span class="brand-name">Super Stat Tracker<span>-Pro</span></span>
+        </a>
+        <nav class="top-nav" aria-label="Main">
+          <button type="button" id="chatNav">Chat</button>
+        </nav>
+      </header>
+
+      <main>
+        <div class="chat-shell">
+          <nav class="chat-tabs" id="chatTabs" aria-label="Chats">
+            <button class="tab active" type="button" data-tab="group">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+              Group Chat
+            </button>
+            <button class="tab" type="button" data-tab="private-groups">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              Private Groups
+            </button>
+            <button class="tab" type="button" data-tab="direct">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path>
+              </svg>
+              Direct Messages
+            </button>
+          </nav>
+          <div id="view" style="display: contents"></div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      (() => {
+        const NAME_KEY = "chat-display-name";
+        const GROUP_KEY = "standalone-chat-group";
+        const ROOMS_KEY = "standalone-chat-rooms";
+        const MAX_NAME = 30;
+        const MAX_MESSAGE = 500;
+
+        let displayName = localStorage.getItem(NAME_KEY);
+        let activeTab = "group";
+        let activeRoomCode = null;
+        let copied = false;
+
+        const view = document.getElementById("view");
+        const tabs = [...document.querySelectorAll(".tab")];
+        const channel = "BroadcastChannel" in window ? new BroadcastChannel("open-chat-wall") : null;
+
+        function escapeHtml(value) {
+          return String(value)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+        }
+
+        function readJson(key, fallback) {
+          try {
+            const value = JSON.parse(localStorage.getItem(key));
+            return value ?? fallback;
+          } catch {
+            return fallback;
+          }
+        }
+
+        function saveJson(key, value) {
+          localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        function randomId() {
+          return window.crypto && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        }
+
+        function toneFor(name) {
+          const tones = ["#a74420", "#66386f", "#873f5d", "#584b86", "#4d4a61"];
+          let hash = 0;
+          for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+          return tones[hash % tones.length];
+        }
+
+        function avatar(name) {
+          return `
+            <span class="avatar" style="background:${toneFor(name)}" aria-hidden="true">
+              <svg viewBox="0 0 48 48"><circle cx="24" cy="19" r="9"></circle><path d="M6 48c0-11 8-17 18-17s18 6 18 17z"></path></svg>
+            </span>`;
+        }
+
+        function formatTime(iso) {
+          return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+        }
+
+        function iconFor(kind) {
+          if (kind === "group") {
+            return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+          }
+          return '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"></path></svg>';
+        }
+
+        function messagesHtml(messages) {
+          if (!messages.length) {
+            return '<p class="empty">No messages yet. Say something to get it started.</p>';
+          }
+          return messages.map((message) => {
+            const mine = displayName && message.sender_name === displayName;
+            return `
+              <article class="message">
+                <span class="message-meta">${escapeHtml(message.sender_name)}
+                  <time datetime="${escapeHtml(message.created_at)}">${formatTime(message.created_at)}</time>
+                </span>
+                <div class="message-row">
+                  ${avatar(message.sender_name)}
+                  <p class="bubble${mine ? " mine" : ""}">${escapeHtml(message.body)}</p>
+                </div>
+              </article>`;
+          }).join("");
+        }
+
+        function boardHeader(title, kind = "group", subheader = "") {
+          const icon = kind === "group"
+            ? '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>'
+            : iconFor(kind);
+          const nameControl = displayName
+            ? `<button class="name-control" type="button" data-action="change-name">Chatting as <strong>${escapeHtml(displayName)}</strong> · Change</button>`
+            : "";
+          return `
+            <header class="board-header">
+              <div>
+                <h1 class="board-title">${icon}<span>${escapeHtml(title)}</span></h1>
+                ${subheader}
+              </div>
+              ${nameControl}
+            </header>`;
+        }
+
+        function ensureInitialGroup() {
+          let messages = readJson(GROUP_KEY, null);
+          if (!Array.isArray(messages)) {
+            messages = [
+              { id: randomId(), sender_name: "Coach", body: "Welcome to the wall. Drop your latest score here!", created_at: new Date(Date.now() - 1000 * 60 * 18).toISOString() },
+              { id: randomId(), sender_name: "Player One", body: "My goal this week: beat my personal record.", created_at: new Date(Date.now() - 1000 * 60 * 7).toISOString() }
+            ];
+            saveJson(GROUP_KEY, messages);
+          }
+          return messages;
+        }
+
+        function getRooms() {
+          const rooms = readJson(ROOMS_KEY, []);
+          return Array.isArray(rooms) ? rooms : [];
+        }
+
+        function saveRooms(rooms) {
+          saveJson(ROOMS_KEY, rooms);
+        }
+
+        function addMessage(messagesKey, body) {
+          const messages = readJson(messagesKey, []);
+          const safeMessages = Array.isArray(messages) ? messages : [];
+          safeMessages.push({
+            id: randomId(),
+            sender_name: displayName,
+            body: body.trim().slice(0, MAX_MESSAGE),
+            created_at: new Date().toISOString()
+          });
+          saveJson(messagesKey, safeMessages);
+        }
+
+        function scrollMessages() {
+          requestAnimationFrame(() => {
+            const el = document.querySelector(".messages");
+            if (el) el.scrollTop = el.scrollHeight;
+          });
+        }
+
+        function renderComposer(sendLabel = "Send") {
+          if (!displayName) {
+            return `
+              <footer class="composer">
+                <form class="composer-form" data-form="name">
+                  <input aria-label="Your display name" maxlength="${MAX_NAME}" placeholder="Pick a display name to start chatting…" autocomplete="nickname" />
+                  <button class="action" type="submit" data-name-submit disabled>Join</button>
+                </form>
+              </footer>`;
+          }
+          return `
+            <footer class="composer">
+              <form class="composer-form" data-form="message">
+                <input aria-label="Message" maxlength="${MAX_MESSAGE}" placeholder="Type a message..." autocomplete="off" />
+                <button class="action" type="submit" data-message-submit disabled>${sendLabel}</button>
+              </form>
+              <p class="error" data-error hidden></p>
+            </footer>`;
+        }
+
+        function renderGroup() {
+          const messages = ensureInitialGroup();
+          view.innerHTML = `
+            <section class="board" aria-label="Group Chat">
+              ${boardHeader("Group Chat", "group")}
+              <div class="messages" role="log" aria-live="polite">${messagesHtml(messages)}</div>
+              ${renderComposer()}
+            </section>`;
+          bindBoardActions(GROUP_KEY);
+          scrollMessages();
+        }
+
+        function makeRoomCode() {
+          const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+          let code = "";
+          for (let i = 0; i < 10; i++) code += chars[Math.floor(Math.random() * chars.length)];
+          return code;
+        }
+
+        function formatCode(code) {
+          return `${code.slice(0, 5)}-${code.slice(5)}`;
+        }
+
+        function roomMessagesKey(code) {
+          return `standalone-chat-room-${code}`;
+        }
+
+        function renderPrivate(kind) {
+          const isGroup = kind === "private-groups";
+          const copy = isGroup
+            ? { heading: "Private Groups", mine: "Your groups", none: "You haven't joined a group yet.", label: "New group name", placeholder: "Name your group…", button: "Create group", pick: "Create a private group or enter an invite code to join one." }
+            : { heading: "Direct Messages", mine: "Your personal chats", none: "You have no personal chats yet.", label: "Who is this chat with?", placeholder: "Who are you messaging…", button: "Start chat", pick: "Start a personal chat and send the other person its code, or enter a code you were given." };
+          const rooms = getRooms().filter((room) => room.kind === kind);
+          const active = rooms.find((room) => room.code === activeRoomCode);
+
+          view.innerHTML = `
+            <div class="private-layout${active ? " room-open" : ""}">
+              <aside class="private-list">
+                <h2>${copy.mine}</h2>
+                ${rooms.length ? `
+                  <ul class="room-list">
+                    ${rooms.map((room) => `<li><button class="room-button${activeRoomCode === room.code ? " active" : ""}" type="button" data-open-room="${room.code}">${escapeHtml(room.name)}</button></li>`).join("")}
+                  </ul>` : `<p class="none">${copy.none}</p>`}
+                <form class="private-form" data-form="create-room">
+                  <h3>${copy.button}</h3>
+                  <input aria-label="${copy.label}" maxlength="40" placeholder="${copy.placeholder}" data-create-name />
+                  <button class="action" type="submit">${copy.button}</button>
+                </form>
+                <form class="join-form" data-form="join-room">
+                  <h3>Join with a code</h3>
+                  <input aria-label="Invite code" maxlength="20" placeholder="ABCDE-FGHJK" data-join-code autocomplete="off" />
+                  <button class="action" type="submit">Join</button>
+                </form>
+                <p class="error" data-private-error hidden></p>
+              </aside>
+              ${active ? `
+                <div class="board" aria-label="${escapeHtml(active.name)}">
+                  <button class="back-button" type="button" data-action="back-room">← All chats</button>
+                  ${boardHeader(active.name, kind, `<div class="subheader">Invite code: <code>${formatCode(active.code)}</code></div>`)}
+                  <div class="messages" role="log" aria-live="polite">${messagesHtml(readJson(roomMessagesKey(active.code), []))}</div>
+                  ${renderComposer()}
+                </div>` : `
+                <section class="pick-room">
+                  ${iconFor(kind)}
+                  <h1>${copy.heading}</h1>
+                  <p>${copy.pick}</p>
+                </section>`}
+            </div>`;
+
+          if (active) bindBoardActions(roomMessagesKey(active.code), true);
+          bindPrivateActions(kind);
+          scrollMessages();
+        }
+
+        function showError(form, message) {
+          let error = form.parentElement.querySelector("[data-private-error]");
+          if (!error) error = form.querySelector("[data-error]");
+          if (error) {
+            error.textContent = message;
+            error.hidden = false;
+          }
+        }
+
+        function bindPrivateActions(kind) {
+          document.querySelectorAll("[data-open-room]").forEach((button) => {
+            button.addEventListener("click", () => {
+              activeRoomCode = button.dataset.openRoom;
+              renderPrivate(kind);
+            });
+          });
+
+          const createForm = document.querySelector('[data-form="create-room"]');
+          if (createForm) {
+            createForm.addEventListener("submit", (event) => {
+              event.preventDefault();
+              const input = createForm.querySelector("[data-create-name]");
+              const name = input.value.trim().slice(0, 40);
+              if (!name) return;
+              const rooms = getRooms();
+              const code = makeRoomCode();
+              rooms.unshift({ code, name, kind });
+              saveRooms(rooms);
+              activeRoomCode = code;
+              saveJson(roomMessagesKey(code), []);
+              renderPrivate(kind);
+              if (channel) channel.postMessage({ type: "rooms", code });
+            });
+          }
+
+          const joinForm = document.querySelector('[data-form="join-room"]');
+          if (joinForm) {
+            joinForm.addEventListener("submit", (event) => {
+              event.preventDefault();
+              const input = joinForm.querySelector("[data-join-code]");
+              const code = input.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+              if (code.length !== 10) {
+                showError(joinForm, "That code doesn't look right.");
+                return;
+              }
+              const room = getRooms().find((item) => item.code === code);
+              if (!room) {
+                showError(joinForm, "No chat found with that code. Open the same browser profile or share this page locally.");
+                return;
+              }
+              if (room.kind !== kind) {
+                showError(joinForm, "That code belongs to a different chat tab.");
+                return;
+              }
+              activeRoomCode = code;
+              renderPrivate(kind);
+            });
+          }
+
+          const back = document.querySelector("[data-action='back-room']");
+          if (back) back.addEventListener("click", () => {
+            activeRoomCode = null;
+            renderPrivate(kind);
+          });
+        }
+
+        function bindBoardActions(messagesKey, privateRoom = false) {
+          const nameForm = document.querySelector('[data-form="name"]');
+          if (nameForm) {
+            const input = nameForm.querySelector("input");
+            const submit = nameForm.querySelector("[data-name-submit]");
+            input.addEventListener("input", () => {
+              submit.disabled = !input.value.trim();
+            });
+            nameForm.addEventListener("submit", (event) => {
+              event.preventDefault();
+              const name = input.value.trim().slice(0, MAX_NAME);
+              if (!name) return;
+              displayName = name;
+              localStorage.setItem(NAME_KEY, name);
+              if (activeTab === "group") renderGroup();
+              else renderPrivate(activeTab === "direct" ? "direct" : "private-groups");
+              if (channel) channel.postMessage({ type: "name" });
+            });
+          }
+
+          const messageForm = document.querySelector('[data-form="message"]');
+          if (messageForm) {
+            const input = messageForm.querySelector("input");
+            const submit = messageForm.querySelector("[data-message-submit]");
+            input.addEventListener("input", () => {
+              submit.disabled = !input.value.trim();
+            });
+            messageForm.addEventListener("submit", (event) => {
+              event.preventDefault();
+              const body = input.value.trim();
+              if (!body || !displayName) return;
+              addMessage(messagesKey, body);
+              input.value = "";
+              submit.disabled = true;
+              if (activeTab === "group") renderGroup();
+              else renderPrivate(privateRoom && activeTab === "direct" ? "direct" : "private-groups");
+              if (channel) channel.postMessage({ type: "message", key: messagesKey });
+            });
+          }
+
+          const changeName = document.querySelector("[data-action='change-name']");
+          if (changeName) changeName.addEventListener("click", () => {
+            displayName = null;
+            localStorage.removeItem(NAME_KEY);
+            if (activeTab === "group") renderGroup();
+            else renderPrivate(activeTab === "direct" ? "direct" : "private-groups");
+          });
+        }
+
+        function render() {
+          if (activeTab === "group") renderGroup();
+          else renderPrivate(activeTab);
+        }
+
+        tabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            activeTab = tab.dataset.tab;
+            activeRoomCode = null;
+            tabs.forEach((item) => item.classList.toggle("active", item === tab));
+            render();
+          });
+        });
+
+        document.getElementById("chatNav").addEventListener("click", () => {
+          activeTab = "group";
+          activeRoomCode = null;
+          tabs.forEach((item) => item.classList.toggle("active", item.dataset.tab === "group"));
+          renderGroup();
+        });
+
+        window.addEventListener("storage", (event) => {
+          if (event.key === NAME_KEY) displayName = localStorage.getItem(NAME_KEY);
+          render();
+        });
+
+        if (channel) {
+          channel.addEventListener("message", () => render());
+        }
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
