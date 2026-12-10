@@ -1,315 +1,303 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Match History — Stat Tracker</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    color-scheme: dark;
-    --bg: #0d0a0a;
-    --card: #1a1515;
-    --win: #2a0f0f;
-    --border: #3a3030;
-    --text: #f6f1f1;
-    --muted: #b0a4a4;
-    --dim: #4a4040;
-    --red: #e5202a;
-    --red-dark: #b3141d;
-    --display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
-    --body: "Barlow", system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: var(--bg); color: var(--text); font-family: var(--body); min-height: 100vh; }
-  .wrap { max-width: 1000px; margin: 0 auto; padding: 40px 16px 64px; }
-  header { border-bottom: 1px solid var(--border); padding-bottom: 32px; }
-  .kicker { font-family: var(--display); font-size: 14px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: var(--red); }
-  h1 { font-family: var(--display); font-size: clamp(48px, 9vw, 72px); line-height: 1; text-transform: uppercase; margin-top: 8px; letter-spacing: -.02em; }
-  h1 span, .red { color: var(--red); }
-  .label { font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-  .num { font-family: var(--display); font-weight: 700; font-variant-numeric: tabular-nums; }
-
-  .summary { margin-top: 32px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
-  .summary div { background: var(--card); padding: 20px; }
-  .summary .num { font-size: 36px; margin-top: 4px; }
-
-  .bar { margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
-  .tabs { display: flex; gap: 8px; }
-  button { font-family: var(--display); font-weight: 600; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; border-radius: 6px; cursor: pointer; padding: 9px 16px; border: 1px solid var(--border); background: var(--card); color: var(--muted); transition: border-color .15s, color .15s, background .15s; }
-  button:hover { border-color: var(--red); color: var(--text); }
-  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-  button[aria-pressed="true"], .primary { background: var(--red); border-color: var(--red); color: #fff; }
-  .primary:hover { background: var(--red-dark); border-color: var(--red-dark); color: #fff; }
-  .tabs span { opacity: .7; font-variant-numeric: tabular-nums; }
-  .ghost { background: none; border-color: transparent; }
-  .ghost:hover { border-color: transparent; color: var(--red); }
-
-  form { margin-top: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 20px; }
-  form[hidden] { display: none; }
-  .fields { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
-  .fields label { display: block; }
-  .fields .label { display: block; margin-bottom: 6px; }
-  input, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 9px 10px; font: inherit; }
-  .check { display: flex; align-items: center; gap: 8px; align-self: end; padding-bottom: 9px; }
-  .check input { width: 18px; height: 18px; accent-color: var(--red); }
-  .actions { margin-top: 20px; display: flex; gap: 8px; justify-content: flex-end; }
-
-  ul { list-style: none; margin-top: 16px; display: grid; gap: 8px; }
-  li { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; padding-left: 8px; }
-  li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 8px; background: var(--dim); }
-  li.win { background: var(--win); border-color: rgba(229, 32, 42, .4); }
-  li.win::before { background: var(--red); }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center; padding: 16px; }
-  .row > :nth-child(even) { text-align: right; }
-  .result { font-family: var(--display); font-size: 24px; font-weight: 700; text-transform: uppercase; line-height: 1; color: var(--muted); }
-  li.win .result { color: var(--red); }
-  .small { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .map { font-family: var(--display); font-size: 20px; font-weight: 600; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mvp { margin-left: 8px; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .14em; padding: 2px 6px; border-radius: 3px; vertical-align: middle; }
-  .big { font-size: 24px; }
-  .mid { font-size: 18px; }
-  .muted { color: var(--muted); }
-  .empty { margin-top: 16px; border: 1px dashed var(--border); border-radius: 6px; padding: 48px 24px; text-align: center; color: var(--muted); }
-
-  @media (min-width: 700px) {
-    .wrap { padding: 64px 24px; }
-    .summary { grid-template-columns: repeat(4, 1fr); }
-    .fields { grid-template-columns: repeat(4, 1fr); }
-    .row { grid-template-columns: 6rem minmax(0, 1fr) 6rem 9rem 6rem auto; padding: 16px 20px; }
-    .row > :nth-child(even) { text-align: left; }
-    .row > .right { text-align: right; }
-  }
-</style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-<main class="wrap">
-  <header>
-    <p class="kicker">Stat Tracker</p>
-    <h1>Match <span>History</span></h1>
-  </header>
+    <header class="site-header">
+        <div class="container">
+            <a href="#/" class="brand">
+                <svg viewBox="0 0 64 64" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="logo-gradient" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#ff4655" />
+                            <stop offset="1" stop-color="#a855f7" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M8 12h13l11 25 11-25h13L37 54H27z" fill="url(#logo-gradient)" />
+                </svg>
+                <span>Super Stat <span class="gradient-text">Tracker Pro</span></span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <ul id="nav">
+                    <li>
+                        <a href="index.html" aria-current="page">Home</a>
+                    </li>
+                    <li>
+                        <a href="history.html" aria-current="page">Match History</a>
+                    </li>
+                    <li>
+                        <a href="stats.html">Character Stats</a>
+                    </li>
+                    <li>
+                        <a href="chatroom.html">Chat</a>
+                    </li>
+                </ul>
+            </nav>
 
-  <section class="summary" aria-label="Overall stats">
-    <div><p class="label">Matches</p><p class="num" id="s-total">0</p></div>
-    <div><p class="label">Win rate</p><p class="num" id="s-winrate">0%</p></div>
-    <div><p class="label">K/D</p><p class="num" id="s-kd">0.00</p></div>
-    <div><p class="label">Avg kills</p><p class="num" id="s-avg">0.0</p></div>
-  </section>
+        </div>
+    </header>
+    <main class="history-page container">
+        <header class="history-header">
+            <p class="eyebrow">Stat Tracker</p>
+            <h1>Match <span>History</span></h1>
+        </header>
 
-  <div class="bar">
-    <div class="tabs" role="group" aria-label="Filter matches">
-      <button type="button" data-filter="all" aria-pressed="true">All <span id="c-all">0</span></button>
-      <button type="button" data-filter="win" aria-pressed="false">Wins <span id="c-win">0</span></button>
-      <button type="button" data-filter="loss" aria-pressed="false">Losses <span id="c-loss">0</span></button>
-    </div>
-    <button type="button" class="primary" id="add-btn">Add match</button>
-  </div>
+        <section class="history-summary" aria-label="Overall stats">
+            <div>
+                <p class="history-label">Matches</p>
+                <p class="history-num" id="s-total">0</p>
+            </div>
+            <div>
+                <p class="history-label">Win rate</p>
+                <p class="history-num" id="s-winrate">0%</p>
+            </div>
+            <div>
+                <p class="history-label">K/D</p>
+                <p class="history-num" id="s-kd">0.00</p>
+            </div>
+            <div>
+                <p class="history-label">Avg kills</p>
+                <p class="history-num" id="s-avg">0.0</p>
+            </div>
+        </section>
 
-  <form id="match-form" hidden>
-    <div class="fields">
-      <label><span class="label">Result</span>
-        <select name="result"><option value="win">Win</option><option value="loss">Loss</option></select></label>
-      <label><span class="label">Map</span><input name="map" required maxlength="40" placeholder="e.g. Dust Yard"></label>
-      <label><span class="label">Mode</span><input name="mode" required maxlength="40" placeholder="e.g. Ranked"></label>
-      <label><span class="label">Date</span><input name="date" type="date" required></label>
-      <label><span class="label">Your team score</span><input name="teamScore" type="number" min="0" max="999" required value="0"></label>
-      <label><span class="label">Enemy score</span><input name="enemyScore" type="number" min="0" max="999" required value="0"></label>
-      <label><span class="label">Kills</span><input name="kills" type="number" min="0" max="999" required value="0"></label>
-      <label><span class="label">Deaths</span><input name="deaths" type="number" min="0" max="999" required value="0"></label>
-      <label><span class="label">Assists</span><input name="assists" type="number" min="0" max="999" required value="0"></label>
-      <label><span class="label">Headshot %</span><input name="headshot" type="number" min="0" max="100" required value="0"></label>
-      <label><span class="label">Length (minutes)</span><input name="minutes" type="number" min="1" max="999" required value="30"></label>
-      <label class="check"><input name="mvp" type="checkbox"><span class="label">MVP</span></label>
-    </div>
-    <div class="actions">
-      <button type="button" id="cancel-btn">Cancel</button>
-      <button type="submit" class="primary">Save match</button>
-    </div>
-  </form>
+        <div class="history-toolbar">
+            <div class="history-filters" role="group" aria-label="Filter matches">
+                <button type="button" class="btn secondary history-filter" data-filter="all" aria-pressed="true">All
+                    <span id="c-all">0</span></button>
+                <button type="button" class="btn secondary history-filter" data-filter="win" aria-pressed="false">Wins
+                    <span id="c-win">0</span></button>
+                <button type="button" class="btn secondary history-filter" data-filter="loss"
+                    aria-pressed="false">Losses <span id="c-loss">0</span></button>
+            </div>
+            <button type="button" class="btn history-add" id="add-btn">Add match</button>
+        </div>
 
-  <ul id="list"></ul>
-  <p class="empty" id="empty" hidden></p>
-</main>
+        <form class="history-form" id="match-form" hidden>
+            <div class="history-fields">
+                <label><span class="history-label">Result</span>
+                    <select name="result">
+                        <option value="win">Win</option>
+                        <option value="loss">Loss</option>
+                    </select></label>
+                <label><span class="history-label">Map</span><input name="map" required maxlength="40"
+                        placeholder="e.g. Dust Yard"></label>
+                <label><span class="history-label">Mode</span><input name="mode" required maxlength="40"
+                        placeholder="e.g. Ranked"></label>
+                <label><span class="history-label">Date</span><input name="date" type="date" required></label>
+                <label><span class="history-label">Your team score</span><input name="teamScore" type="number" min="0"
+                        max="999" required value="0"></label>
+                <label><span class="history-label">Enemy score</span><input name="enemyScore" type="number" min="0"
+                        max="999" required value="0"></label>
+                <label><span class="history-label">Kills</span><input name="kills" type="number" min="0" max="999"
+                        required value="0"></label>
+                <label><span class="history-label">Deaths</span><input name="deaths" type="number" min="0" max="999"
+                        required value="0"></label>
+                <label><span class="history-label">Assists</span><input name="assists" type="number" min="0" max="999"
+                        required value="0"></label>
+                <label><span class="history-label">Headshot %</span><input name="headshot" type="number" min="0"
+                        max="100" required value="0"></label>
+                <label><span class="history-label">Length (minutes)</span><input name="minutes" type="number" min="1"
+                        max="999" required value="30"></label>
+                <label class="history-check"><input name="mvp" type="checkbox"><span
+                        class="history-label">MVP</span></label>
+            </div>
+            <div class="history-actions">
+                <button type="button" class="btn secondary" id="cancel-btn">Cancel</button>
+                <button type="submit" class="btn">Save match</button>
+            </div>
+        </form>
 
-<script>
-(function () {
-  var STORAGE_KEY = "match-history-v1";
-  var filter = "all";
-  var matches = load();
+        <ul class="history-list" id="list"></ul>
+        <p class="history-empty" id="empty" hidden></p>
+    </main>
 
-  var form = document.getElementById("match-form");
-  var addBtn = document.getElementById("add-btn");
-  var list = document.getElementById("list");
-  var empty = document.getElementById("empty");
+    <script>
+        (function () {
+            var STORAGE_KEY = "match-history-v1";
+            var filter = "all";
+            var matches = load();
 
-  function load() {
-    try {
-      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return Array.isArray(saved) ? saved : [];
-    } catch (e) {
-      return [];
-    }
-  }
+            var form = document.getElementById("match-form");
+            var addBtn = document.getElementById("add-btn");
+            var list = document.getElementById("list");
+            var empty = document.getElementById("empty");
 
-  function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
-    } catch (e) {
-      alert("Your matches could not be saved in this browser.");
-    }
-  }
+            function load() {
+                try {
+                    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                    return Array.isArray(saved) ? saved : [];
+                } catch (e) {
+                    return [];
+                }
+            }
 
-  function kd(kills, deaths) {
-    return (kills / Math.max(deaths, 1)).toFixed(2);
-  }
+            function save() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(matches));
+                } catch (e) {
+                    alert("Your matches could not be saved in this browser.");
+                }
+            }
 
-  function formatDate(day) {
-    return new Date(day + "T00:00:00Z").toLocaleDateString("en-US", {
-      month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
-    });
-  }
+            function kd(kills, deaths) {
+                return (kills / Math.max(deaths, 1)).toFixed(2);
+            }
 
-  function el(tag, className, text) {
-    var node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  }
+            function formatDate(day) {
+                return new Date(day + "T00:00:00Z").toLocaleDateString("en-US", {
+                    month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
+                });
+            }
 
-  function setText(id, value) {
-    document.getElementById(id).textContent = value;
-  }
+            function el(tag, className, text) {
+                var node = document.createElement(tag);
+                if (className) node.className = className;
+                if (text !== undefined) node.textContent = text;
+                return node;
+            }
 
-  function today() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
+            function setText(id, value) {
+                document.getElementById(id).textContent = value;
+            }
 
-  function renderRow(m) {
-    var li = el("li", m.result === "win" ? "win" : "");
-    var row = el("div", "row");
+            function today() {
+                var d = new Date();
+                return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+            }
 
-    var a = el("div");
-    a.append(el("p", "result", m.result === "win" ? "Win" : "Loss"), el("p", "small", m.minutes + " min"));
+            function renderRow(m) {
+                var li = el("li", m.result === "win" ? "history-win" : "");
+                var row = el("div", "history-row");
 
-    var b = el("div");
-    b.style.minWidth = "0";
-    var map = el("p", "map", m.map);
-    if (m.mvp) map.append(el("span", "mvp", "MVP"));
-    b.append(map, el("p", "small", m.mode + " · " + formatDate(m.date)));
+                var a = el("div");
+                a.append(el("p", "history-result", m.result === "win" ? "Win" : "Loss"), el("p", "history-small", m.minutes + " min"));
 
-    var c = el("div");
-    var score = el("p", "num big", String(m.teamScore));
-    score.append(el("span", "muted", " – " + m.enemyScore));
-    c.append(score, el("p", "label", "Score"));
+                var b = el("div");
+                b.style.minWidth = "0";
+                var map = el("p", "history-map", m.map);
+                if (m.mvp) map.append(el("span", "mvp", "MVP"));
+                b.append(map, el("p", "history-small", m.mode + " · " + formatDate(m.date)));
 
-    var d = el("div");
-    var kda = el("p", "num big", String(m.kills));
-    kda.append(el("span", "muted", " / "), el("span", "red", String(m.deaths)), el("span", "muted", " / "), String(m.assists));
-    d.append(kda, el("p", "label", "K / D / A"));
+                var c = el("div");
+                var score = el("p", "history-num history-big", String(m.teamScore));
+                score.append(el("span", "history-muted", " – " + m.enemyScore));
+                c.append(score, el("p", "label", "Score"));
 
-    var e = el("div", "right");
-    var kdLine = el("p");
-    kdLine.append(el("span", "num mid", kd(m.kills, m.deaths)), " ", el("span", "label", "K/D"));
-    var hsLine = el("p");
-    hsLine.append(el("span", "num mid", m.headshot + "%"), " ", el("span", "label", "HS"));
-    e.append(kdLine, hsLine);
+                var d = el("div");
+                var kda = el("p", "history-num history-big", String(m.kills));
+                kda.append(el("span", "history-muted", " / "), el("span", "history-red", String(m.deaths)), el("span", "history-muted", " / "), String(m.assists));
+                d.append(kda, el("p", "label", "K / D / A"));
 
-    var f = el("div", "right");
-    var del = el("button", "ghost", "Delete");
-    del.type = "button";
-    del.setAttribute("aria-label", "Delete " + m.map + " match from " + formatDate(m.date));
-    del.addEventListener("click", function () {
-      if (!confirm("Delete this match?")) return;
-      matches = matches.filter(function (x) { return x.id !== m.id; });
-      save();
-      render();
-    });
-    f.append(del);
+                var e = el("div", "history-right");
+                var kdLine = el("p");
+                kdLine.append(el("span", "history-num history-mid", kd(m.kills, m.deaths)), " ", el("span", "history-label", "K/D"));
+                var hsLine = el("p");
+                hsLine.append(el("span", "history-num history-mid", m.headshot + "%"), " ", el("span", "history-label", "HS"));
+                e.append(kdLine, hsLine);
 
-    row.append(a, b, c, d, e, f);
-    li.append(row);
-    return li;
-  }
+                var f = el("div", "history-right");
+                var del = el("button", "btn secondary history-delete", "Delete");
+                del.type = "button";
+                del.setAttribute("aria-label", "Delete " + m.map + " match from " + formatDate(m.date));
+                del.addEventListener("click", function () {
+                    if (!confirm("Delete this match?")) return;
+                    matches = matches.filter(function (x) { return x.id !== m.id; });
+                    save();
+                    render();
+                });
+                f.append(del);
 
-  function render() {
-    var total = matches.length;
-    var wins = matches.filter(function (m) { return m.result === "win"; }).length;
-    var kills = matches.reduce(function (n, m) { return n + m.kills; }, 0);
-    var deaths = matches.reduce(function (n, m) { return n + m.deaths; }, 0);
+                row.append(a, b, c, d, e, f);
+                li.append(row);
+                return li;
+            }
 
-    setText("s-total", total);
-    setText("s-winrate", (total ? Math.round((wins / total) * 100) : 0) + "%");
-    setText("s-kd", kd(kills, deaths));
-    setText("s-avg", total ? (kills / total).toFixed(1) : "0.0");
-    setText("c-all", total);
-    setText("c-win", wins);
-    setText("c-loss", total - wins);
+            function render() {
+                var total = matches.length;
+                var wins = matches.filter(function (m) { return m.result === "win"; }).length;
+                var kills = matches.reduce(function (n, m) { return n + m.kills; }, 0);
+                var deaths = matches.reduce(function (n, m) { return n + m.deaths; }, 0);
 
-    var shown = matches
-      .filter(function (m) { return filter === "all" || m.result === filter; })
-      .sort(function (x, y) { return y.date.localeCompare(x.date) || y.id - x.id; });
+                setText("s-total", total);
+                setText("s-winrate", (total ? Math.round((wins / total) * 100) : 0) + "%");
+                setText("s-kd", kd(kills, deaths));
+                setText("s-avg", total ? (kills / total).toFixed(1) : "0.0");
+                setText("c-all", total);
+                setText("c-win", wins);
+                setText("c-loss", total - wins);
 
-    list.replaceChildren.apply(list, shown.map(renderRow));
-    empty.hidden = shown.length > 0;
-    empty.textContent = total === 0
-      ? "No matches yet. Add your first one to start your history."
-      : "No matches here yet.";
-  }
+                var shown = matches
+                    .filter(function (m) { return filter === "all" || m.result === filter; })
+                    .sort(function (x, y) { return y.date.localeCompare(x.date) || y.id - x.id; });
 
-  function closeForm() {
-    form.hidden = true;
-    addBtn.hidden = false;
-    form.reset();
-  }
+                list.replaceChildren.apply(list, shown.map(renderRow));
+                empty.hidden = shown.length > 0;
+                empty.textContent = total === 0
+                    ? "No matches yet. Add your first one to start your history."
+                    : "No matches here yet.";
+            }
 
-  document.querySelectorAll("[data-filter]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      filter = btn.dataset.filter;
-      document.querySelectorAll("[data-filter]").forEach(function (b) {
-        b.setAttribute("aria-pressed", String(b === btn));
-      });
-      render();
-    });
-  });
+            function closeForm() {
+                form.hidden = true;
+                addBtn.hidden = false;
+                form.reset();
+            }
 
-  addBtn.addEventListener("click", function () {
-    form.hidden = false;
-    addBtn.hidden = true;
-    form.elements.date.value = today();
-    form.elements.map.focus();
-  });
+            document.querySelectorAll("[data-filter]").forEach(function (btn) {
+                btn.addEventListener("click", function () {
+                    filter = btn.dataset.filter;
+                    document.querySelectorAll("[data-filter]").forEach(function (b) {
+                        b.setAttribute("aria-pressed", String(b === btn));
+                    });
+                    render();
+                });
+            });
 
-  document.getElementById("cancel-btn").addEventListener("click", closeForm);
+            addBtn.addEventListener("click", function () {
+                form.hidden = false;
+                addBtn.hidden = true;
+                form.elements.date.value = today();
+                form.elements.map.focus();
+            });
 
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
-    var f = form.elements;
-    function int(name) { return Math.max(0, Math.round(Number(f[name].value) || 0)); }
-    matches.push({
-      id: Date.now(),
-      result: f.result.value === "loss" ? "loss" : "win",
-      map: f.map.value.trim(),
-      mode: f.mode.value.trim(),
-      date: f.date.value,
-      teamScore: int("teamScore"),
-      enemyScore: int("enemyScore"),
-      kills: int("kills"),
-      deaths: int("deaths"),
-      assists: int("assists"),
-      headshot: Math.min(100, int("headshot")),
-      minutes: Math.max(1, int("minutes")),
-      mvp: f.mvp.checked
-    });
-    save();
-    closeForm();
-    render();
-  });
+            document.getElementById("cancel-btn").addEventListener("click", closeForm);
 
-  render();
-})();
-</script>
+            form.addEventListener("submit", function (event) {
+                event.preventDefault();
+                var f = form.elements;
+                function int(name) { return Math.max(0, Math.round(Number(f[name].value) || 0)); }
+                matches.push({
+                    id: Date.now(),
+                    result: f.result.value === "loss" ? "loss" : "win",
+                    map: f.map.value.trim(),
+                    mode: f.mode.value.trim(),
+                    date: f.date.value,
+                    teamScore: int("teamScore"),
+                    enemyScore: int("enemyScore"),
+                    kills: int("kills"),
+                    deaths: int("deaths"),
+                    assists: int("assists"),
+                    headshot: Math.min(100, int("headshot")),
+                    minutes: Math.max(1, int("minutes")),
+                    mvp: f.mvp.checked
+                });
+                save();
+                closeForm();
+                render();
+            });
+
+            render();
+        })();
+    </script>
 </body>
+
 </html>
